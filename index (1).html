@@ -82,6 +82,7 @@ body{max-width:var(--app);margin:0 auto;min-height:100vh;min-height:100dvh;posit
 </style>
 <main class="wrap">
 <section id="v-home" class="view">
+<div id="bk"></div>
 <div class="card dday" id="dday"></div>
 <div class="card" id="c_hEv"><div class="sec"><h2>다가오는 일정</h2><button data-act="tab" data-v="cal">달력</button></div><div id="hEv"></div></div>
 <div class="card" id="c_hShop"><div class="sec"><h2>사야 할 것</h2><button data-act="tab" data-v="shop">장보기</button></div><div id="hShop"></div></div>
@@ -176,7 +177,7 @@ body{max-width:var(--app);margin:0 auto;min-height:100vh;min-height:100dvh;posit
 .nav button.on{color:var(--co)}
 .nav svg{width:24px;height:24px}
 .nav .bd{position:absolute;top:4px;left:calc(50% + 6px);background:var(--co);color:#fff;font-size:10px;border-radius:99px;padding:0 5px;line-height:16px}
-.sheet{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
 .scrim{position:absolute;inset:0;background:#0007}
 .panel{position:relative;width:100%;max-height:90vh;overflow:auto;background:var(--card);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));animation:up .2s ease-out}
@@ -218,8 +219,9 @@ textarea.inp{min-height:130px;resize:vertical}
 .pick{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px;font-size:16px}
 .pick.on{border:2px solid var(--ink)}.pick .h{margin-left:auto;font-size:12px;color:var(--mute)}
 .pick .dot{width:24px;height:24px}
+.bkc{display:flex;align-items:center;gap:10px;background:light-dark(#fff1c4,#3a3218);color:light-dark(#6b5310,#f3d98a);border-radius:14px;padding:10px 12px;margin-top:12px;font-size:14px}.bkc span{flex:1}.bkc button{min-height:36px;padding:0 12px;border-radius:10px;background:light-dark(#6b5310,#f3d98a);color:light-dark(#fff,#2a2410);font-weight:700}
 .ob-re{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
-.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
+.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;max-width:90vw}
 </style>
 <nav class="nav"><div class="in" id="nav"></div></nav>
 <div class="sheet" id="sheet" hidden><div class="scrim" data-act="close"></div>
@@ -228,6 +230,7 @@ textarea.inp{min-height:130px;resize:vertical}
 <div class="pa"><button type="button" class="del" id="sDel" data-act="sdel">삭제</button><button class="pri">저장</button></div></form></div>
 <div class="ob" id="ob" hidden></div>
 <div class="toast" id="toast" hidden></div>
+<input type="file" id="rf" accept=".json,application/json" hidden>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -327,7 +330,7 @@ function rHome(){
   $('#dday').hidden=hid('dday');
   [['c_hEv','cal'],['c_hShop','shop'],['c_hLow','stock'],['c_hPin','memo']].forEach(([id,k])=>$('#'+id).hidden=hid(k));
   const lbl=s.startLabel||(m.length===2&&!s.spaceName?`${m[0].name} ♥ ${m[1].name} 함께한 지`:'함께한 지');
-  const tgl=s.wedLabel||(s.members?'목표일':'결혼식');
+  const tgl=s.wedLabel||(m.length===2&&!s.spaceName?'결혼식':'목표일');
   if(s.start){const n=diff(t,s.start)+1,nx=Math.ceil((n+1)/100)*100;
     h=`<div><div class="sub">${esc(lbl)}</div><div class="big">${n.toLocaleString()}일</div></div><div class="sub" style="text-align:right">${nx.toLocaleString()}일까지<br><b>D-${nx-n}</b></div>`;
     if(s.wed){const d=diff(s.wed,t);h+=`<div class="wed"><span>${esc(tgl)} ${esc(s.wed.replace(/-/g,'.'))}</span><b>${d>0?'D-'+d:d===0?'오늘!':'D+'+(-d)}</b></div>`}}
@@ -336,6 +339,8 @@ function rHome(){
     h=ny?`<div><div class="sub">${esc(spName())} · ${m.length}명</div><div class="big" style="font-size:32px">${esc(ny.e.title)}${ny.i===0?' 오늘!':'까지 D-'+ny.i}</div><div class="sub">매년 반복 일정 중 가장 가까운 날</div></div>`
       :`<div><div class="sub">${esc(spName())} · ${m.length}명</div><div class="big" style="font-size:28px">우리 공간의 냉장고 문</div><div class="sub">기념일을 넣거나 매년 반복 일정을 만들면 여기에 보여요 · <button data-act="settings">설정</button></div></div>`}
   $('#dday').innerHTML=h;
+  const tot=COLS.reduce((a,c)=>a+S[c].length,0),lb=s.lastBackup;
+  $('#bk').innerHTML=mode==='db'&&tot>=5&&(!lb||diff(t,lb)>=30)?`<div class="bkc"><span>${lb?'마지막 백업이 '+diff(t,lb)+'일 전이에요':'아직 백업 파일이 없어요'}. 폰 교체 전에 한 번 저장해 두세요.</span><button data-act="backup">백업</button></div>`:'';
   let ev=[];for(let i=0;i<14&&ev.length<5;i++){const d=new Date();d.setDate(d.getDate()+i);const k=ymd(d);evOn(k).forEach(e=>ev.push([k,i,e]))}
   $('#hEv').innerHTML=ev.length?ev.slice(0,5).map(([k,i,e])=>`<div class="li"><span class="tm">${i===0?'오늘':i===1?'내일':esc(k.slice(5).replace('-','/'))+' '+WD[pd(k).getDay()]}</span>${whoIds(e).slice(0,4).map(dot).join('')}<span class="t">${esc(e.title)}</span><span class="mute">${esc(e.time||'')}</span></div>`).join(''):'<div class="empty">2주 안에 잡힌 일정이 없어요</div>';
   const sh=S.shop.filter(x=>!x.done);
@@ -384,7 +389,7 @@ function rCal(){
 const F=(l,i)=>`<label class="fl">${l}${i}</label>`;
 const I=(n,v,t='text',x='')=>`<input class="inp" name="${n}" type="${t}" value="${esc(v??'')}" ${x}>`;
 const SEL=(n,arr,v)=>`<select class="inp" name="${n}">${arr.map(a=>`<option ${a===v?'selected':''}>${a}</option>`).join('')}</select>`;
-function open(title,body,save,delFn){cur={save,delFn};$('#sT').textContent=title;$('#sB').innerHTML=body;$('#sDel').hidden=!delFn;$('#sDel').textContent='삭제';delete $('#sDel').dataset.sure;$('#sheet').hidden=false;setTimeout(()=>{const f=$('#sB').querySelector('textarea,input:not([type=checkbox]):not([type=radio])');if(f&&!f.value)f.focus()},50)}
+function open(title,body,save,delFn){cur={save,delFn};$('#sf .pa .pri').textContent='저장';$('#sT').textContent=title;$('#sB').innerHTML=body;$('#sDel').hidden=!delFn;$('#sDel').textContent='삭제';delete $('#sDel').dataset.sure;$('#sheet').hidden=false;setTimeout(()=>{const f=$('#sB').querySelector('textarea,input:not([type=checkbox]):not([type=radio])');if(f&&!f.value)f.focus()},50)}
 function close(){$('#sheet').hidden=true;cur=null}
 $('#sf').addEventListener('submit',e=>{e.preventDefault();if(!cur)return;const fd=Object.fromEntries(new FormData($('#sf')));if(cur.save(fd)!==false)close()});
 const chk=n=>!!$('#sf').querySelector(`input[name="${n}"]`)?.checked;
@@ -439,6 +444,7 @@ function setSheet(){const s=S.settings,ms=mem(),h=s.hide||{};ED=ms.map(m=>({...m
   `<label class="fl">기념일 카드</label><div class="two">${F('이름',I('startLabel',s.startLabel,'text','placeholder="함께한 지"'))+F('시작한 날',I('start',s.start,'date'))}</div><div class="two">${F('이름',I('wedLabel',s.wedLabel,'text','placeholder="결혼식"'))+F('목표일',I('wed',s.wed,'date'))}</div><p class="mute">비워 두면 매년 반복 일정 중 가장 가까운 날을 보여줘요.</p>`+
   `<label class="fl">사용하지 않는 기능 숨기기</label><div class="sw" style="flex-wrap:wrap">${FEAT.map(([k,l])=>`<label><input type="checkbox" name="h_${k}" ${h[k]?'checked':''}><span>${l} 숨김</span></label>`).join('')}</div>`+
   (mode==='db'?`<label class="fl">초대</label><button type="button" class="pri" data-act="invite" style="width:100%;min-height:44px;margin-top:6px">초대 링크 보내기</button><p class="mute">링크를 받은 사람은 누구나 이 공간에 들어올 수 있어요.</p>`:'')+
+  `<label class="fl">백업 · 복원 <span class="mute">${s.lastBackup?'(마지막 백업 '+esc(s.lastBackup.replace(/-/g,'.'))+')':'(아직 없음)'}</span></label><div class="two" style="margin-top:6px"><button type="button" class="chip" style="min-height:44px" data-act="backup">이 공간 백업 저장</button><button type="button" class="chip" style="min-height:44px" data-act="restore-here">백업 파일로 복원</button></div><p class="mute">백업 파일은 카톡 '나와의 채팅'이나 PC·구글 드라이브에 보관하세요. 복원은 지금 내용을 지우지 않고 백업 내용을 다시 채워 넣어요.</p>`+
   `<details class="mute" style="margin-top:10px"><summary style="min-height:44px;display:flex;align-items:center">이 폰에서 공간 빼기</summary><p>이 폰의 공간 목록에서만 빠지고, 내용은 그대로 남아요. 초대 링크로 다시 들어올 수 있어요.</p><button type="button" class="del" data-act="leave" style="min-height:44px">이 폰에서 빼기</button></details>`,
   f=>{const ms2=edResult();if(!ms2.length){toast('멤버가 한 명은 있어야 해요');return false}
     const meNew=ms2.some(m=>m.id===f.me)?f.me:(ms2.some(m=>m.id===me)?me:ms2[0].id);setMe(meNew);
@@ -455,6 +461,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   else if(a==='sdel'){if(cur?.delFn){if(b.dataset.sure){cur.delFn();close()}else{b.dataset.sure=1;b.textContent='정말 삭제'}}}
   else if(a==='settings'||a==='swapme')setSheet();
   else if(a==='invite')shareInvite();
+  else if(a==='backup')doBackup();else if(a==='backup-all')doBackupAll();else if(a==='restore-here'){close();pickRestore(true)}else if(a==='restore-file')pickRestore(false);
   else if(a==='launcher'){close();showLauncher()}
   else if(a==='leave'){SP=SP.filter(x=>x.code!==room);saveSP();close();toast('이 폰에서 뺐어요');room='';showLauncher()}
   else if(a==='enter'){const x=spOf(v);if(x)enter(x)}
@@ -485,11 +492,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden
 
 /* ---- 시작 화면 · 공간 목록 · 초대 ---- */
 const OB=$('#ob');
-const inv=((location.hash||'').match(/^#join-([a-z0-9]{12,40})$/)||[])[1]||'';
+const inv=((location.hash||'').match(/^#join-([a-z0-9]{12,40})$/)||[])[1]||'';let joinCode=inv;
 const LOGO=`<svg viewBox="0 0 120 100" width="96" height="80" aria-hidden="true"><rect x="22" y="8" width="76" height="88" rx="10" fill="#fff" stroke="#2a2124" stroke-width="3"/><path d="M22 44h76" stroke="#2a2124" stroke-width="3"/><rect x="84" y="20" width="5" height="16" rx="2" fill="#2a2124"/><rect x="84" y="54" width="5" height="22" rx="2" fill="#2a2124"/><rect x="32" y="16" width="30" height="22" rx="3" fill="#fff3b0" transform="rotate(-5 47 27)"/><rect x="36" y="54" width="34" height="26" rx="3" fill="#ffd9d3" transform="rotate(4 53 67)"/><circle cx="47" cy="17" r="3.5" fill="#ff6b5b"/><circle cx="53" cy="55" r="3.5" fill="#2f7df6"/></svg>`;
 function obShow(html,modeName){OB.innerHTML=html;OB.dataset.mode=modeName||'';OB.hidden=false;document.body.style.overflow='hidden';scrollTo(0,0)}
 function obHide(){OB.hidden=true;OB.innerHTML='';OB.dataset.mode='';document.body.style.overflow=''}
-const joinForm=()=>`<form id="obR" class="ob-re"><label class="fl">초대 링크를 받았거나 쓰던 공간이 있나요?<input class="inp" name="code" placeholder="초대 링크나 코드 붙여넣기" autocomplete="off" spellcheck="false"></label><button class="chip" style="width:100%;margin-top:8px;min-height:44px">그 공간으로 들어가기</button></form>`;
+const joinForm=()=>`<form id="obR" class="ob-re"><label class="fl">초대 링크를 받았거나 쓰던 공간이 있나요?<input class="inp" name="code" placeholder="초대 링크나 코드 붙여넣기" autocomplete="off" spellcheck="false"></label><button class="chip" style="width:100%;margin-top:8px;min-height:44px">그 공간으로 들어가기</button></form>
+<div class="ob-re"><label class="fl">백업</label><div class="two" style="margin-top:6px">${SP.length?`<button type="button" class="chip" style="min-height:44px" data-act="backup-all">전체 공간 백업</button>`:''}<button type="button" class="chip" style="min-height:44px${SP.length?'':';grid-column:1/-1'}" data-act="restore-file">백업 파일로 복원</button></div><p class="mute" style="font-size:12px">전체 백업 파일 하나에 이 폰의 모든 공간 내용과 접속 코드가 들어 있어요. 새 폰에서 이 파일로 복원하면 그대로 이어서 쓸 수 있어요.</p></div>`;
 function bindJoinForm(){$('#obR')?.addEventListener('submit',e=>{e.preventDefault();const v=$('#obR').elements['code'].value.trim();const m=v.match(/join-([a-z0-9]{12,40})/i)||v.match(/^([a-z0-9]{12,40})$/i);
   if(!m){toast('링크나 코드를 다시 확인해 주세요');return}location.hash='join-'+m[1].toLowerCase();location.reload()})}
 function spCard(x){const cols=(x.cols||[]).slice(0,5);const ini=(x.name||'우').replace(/[^가-힣A-Za-z0-9]/g,'').slice(0,1)||'우';
@@ -505,7 +513,7 @@ async function refreshCards(){if(!fs)return;for(const x of SP){try{
   x.name=s.spaceName||(ms.length===2?`${ms[0].name} ♥ ${ms[1].name}`:'우리 공간');x.color=okc(s.spaceColor)?s.spaceColor:'#ff6b5b';x.n=ms.length;x.cols=ms.slice(0,5).map(m=>m.color);
   if(!(s.hide&&s.hide.shop)){const sh=await fs.collection('rooms/'+x.code+'/shop').get();x.left=sh.docs.filter(d=>!d.data().done).length}else x.left=0;
   }catch(e){}}saveSP();if(OB.dataset.mode==='launcher'){const l=[...SP].sort((a,b)=>(b.last||0)-(a.last||0));$('#spList').innerHTML=l.map(spCard).join('')}}
-async function enter(x){room=x.code;me=x.me||'A';x.last=Date.now();saveSP();view='home';obHide();await connect()}
+async function enter(x){room=x.code;x.last=Date.now();saveSP();view='home';if(!x.me){me='';joinCode=x.code;pickSel='';rejoin=true;await connect();obJoinScreen();return}me=x.me;obHide();await connect()}
 function obCreate(first){ED=[{id:uid(),name:'',color:PAL[0]},{id:uid(),name:'',color:PAL[5]}];edOpen=-1;
   obShow(`<div class="ob-in">${first?`<div class="ob-mark">${LOGO}</div><h2>우리집</h2><p class="ob-sub">함께 쓰는 냉장고 문.<br>메모, 장보기, 살림, 달력을 같이 봐요.</p>`:`<button class="ob-skip" style="text-align:left;width:auto" data-act="launcher">‹ 공간 목록</button><h2>새 공간</h2><p class="ob-sub">커플, 가족, 친구… 공간마다 내용이 따로 저장돼요.</p>`}
 <form id="obF"><label class="fl">공간 이름 (별명)<input class="inp" name="sname" maxlength="20" placeholder="${first?'예: 도훈 ♥ 시훈 (비워도 돼요)':'예: 우리 가족'}" autocomplete="off"></label>
@@ -524,10 +532,10 @@ function obInviteStep(){obShow(`<div class="ob-in"><h2>${esc(spName())}</h2>
 <p class="ob-sub">준비됐어요. 함께 쓸 사람에게 초대 링크를 보내 주세요.<br>링크를 누르면 바로 이 공간에 들어와요.</p>
 ${mode==='db'?`<button class="pri ob-go" data-act="invite">초대 링크 보내기</button><input class="inp" readonly value="${esc(inviteURL())}" style="margin-top:10px;font-size:13px" onfocus="this.select()">`:`<p class="mute">Firebase 설정 전이라 지금은 초대가 안 돼요.</p>`}
 <button class="ob-skip" data-act="ob-done">나중에 보낼게요</button></div>`,'invite')}
-let pickSel='';
+let pickSel='',rejoin=false;
 function obJoinScreen(){const known=!!(S.settings.members||S.settings.nameA);const ms=mem();
   const inp=document.querySelector('#obJ [name=newname]');const typed=inp?inp.value:'';
-  obShow(`<div class="ob-in"><h2 style="color:var(--sp)">${known?esc(spName())+'에 초대됐어요':'초대 링크로 들어왔어요'}</h2>
+  obShow(`<div class="ob-in"><h2 style="color:var(--sp)">${known?esc(spName())+(rejoin?'':'에 초대됐어요'):'초대 링크로 들어왔어요'}</h2>
 <p class="ob-sub">${known?'이 공간에서 나는 누구인가요?':'공간 정보를 불러오는 중이에요…'}</p>
 ${known?ms.map(m=>`<button type="button" class="pick ${pickSel===m.id?'on':''}" data-act="pick" data-v="${esc(m.id)}">${dot(m.id)}<b>${esc(m.name)}</b><span class="h">${pickSel===m.id?'✔':m.linked?'이미 연결됨':''}</span></button>`).join(''):''}
 <form id="obJ"><button type="button" class="pick ${pickSel==='new'?'on':''}" data-act="pick" data-v="new" style="border-style:${pickSel==='new'?'solid':'dashed'};color:var(--co);justify-content:center">목록에 없어요 → 내 이름 추가</button>
@@ -539,12 +547,52 @@ function obJoin(){let ms=mem().map(m=>({...m}));let myId=pickSel;
   if(!myId||myId==='new'){const n=($('#obJ [name=newname]')?.value||'').trim();if(!n){toast(pickSel?'이름을 적어 주세요':'목록에서 나를 고르거나 이름을 추가해 주세요');return}
     myId=uid();const used=ms.map(m=>m.color);ms.push({id:myId,name:n,color:PAL.find(c=>!used.includes(c))||PAL[ms.length%PAL.length],linked:true})}
   else ms=ms.map(m=>m.id===myId?{...m,linked:true}:m);
-  room=inv;me=myId;view='home';const ex=spOf(inv);if(ex){ex.me=myId;ex.last=Date.now()}else SP.push({code:inv,me:myId,last:Date.now()});saveSP();
+  room=joinCode;me=myId;view='home';const ex=spOf(joinCode);if(ex){ex.me=myId;ex.last=Date.now()}else SP.push({code:joinCode,me:myId,last:Date.now()});saveSP();
   putSet(syncLegacy(ms));
   history.replaceState(null,'',location.pathname);obHide();render();toast(mname(myId)+'님, 환영해요')}
 async function shareInvite(){const url=inviteURL(),text=`'${spName()}' 공간에 초대해요. 링크를 누르면 바로 연결돼요.`;
   if(navigator.share){try{await navigator.share({title:'우리집 초대',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);toast('초대 링크를 복사했어요. 카톡에 붙여 넣어 주세요')}catch(e){toast('링크를 길게 눌러 복사해 주세요')}}
+
+/* ---- 백업 · 복원 ---- */
+const cleanName=t=>String(t||'우리집').replace(/[^가-힣A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')||'우리집';
+async function saveFile(obj,name){const blob=new Blob([JSON.stringify(obj)],{type:'application/json'});
+  try{const file=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'우리집 백업'});return true}}catch(e){if(e&&e.name==='AbortError')return false}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return true}
+async function readSpace(code){const P='rooms/'+code+'/',o={code,settings:{}};
+  const sn=await fs.doc(P+'meta/settings').get();o.settings=sn.exists?{...sn.data()}:{};
+  for(const c of COLS){const q=await fs.collection(P+c).get();o[c]=q.docs.map(d=>({...d.data(),id:d.id}))}return o}
+async function doBackup(){if(mode!=='db'){toast('Firebase에 연결된 상태에서만 백업할 수 있어요');return}
+  const o={app:'우리집',v:2,kind:'space',exportedAt:new Date().toISOString(),me,code:room,settings:S.settings};COLS.forEach(c=>o[c]=S[c]);
+  if(await saveFile(o,`우리집백업_${cleanName(spName())}_${today()}.json`)){putSet({lastBackup:today()});toast('백업 파일을 저장했어요')}}
+async function doBackupAll(){if(!(await initFS())){toast('Firebase에 연결된 상태에서만 백업할 수 있어요');return}toast('전체 공간을 모으는 중이에요…');
+  const spaces=[];for(const x of SP){try{const o=await readSpace(x.code);o.me=x.me;spaces.push(o)}catch(e){}}
+  const o={app:'우리집',v:2,kind:'all',exportedAt:new Date().toISOString(),spaces};
+  if(await saveFile(o,`우리집전체백업_${today()}.json`)){for(const sp of spaces){try{await fs.doc('rooms/'+sp.code+'/meta/settings').set({lastBackup:today()},{merge:true})}catch(e){}}toast(`공간 ${spaces.length}개를 백업했어요`)}}
+let restoreHere=false;
+function pickRestore(here){restoreHere=here;$('#rf').click()}
+$('#rf').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;
+  try{d=JSON.parse(await f.text())}catch(x){toast('백업 파일을 읽지 못했어요');return}
+  if(!d||d.app!=='우리집'||!(d.kind==='all'?Array.isArray(d.spaces):d.code)){toast('우리집 백업 파일이 아니에요');return}
+  if(d.kind==='all'&&restoreHere){toast('전체 백업은 공간 목록 화면에서 복원해 주세요');return}
+  const at=String(d.exportedAt||'').slice(0,10);const list=(d.kind==='all'?d.spaces:[d]).map(x=>({...x,_at:at}));
+  const desc=list.map(x=>{const n=x.settings?.spaceName||((x.settings?.members||[]).length===2||x.settings?.nameA?'커플 공간':'공간');return `<div class="li">${restoreHere?'':`<input type="checkbox" name="r_${list.indexOf(x)}" checked style="width:22px;height:22px;accent-color:var(--co);flex:none">`}<span class="t"><b>${esc(n)}</b><br><span class="mute">메모 ${(x.memos||[]).length} · 장보기 ${(x.shop||[]).length} · 살림 ${(x.stock||[]).length} · 일정 ${(x.events||[]).length}</span></span></div>`}).join('');
+  open('백업으로 복원',`<p style="margin:6px 0">${esc(String(d.exportedAt||'').slice(0,10))}에 만든 백업이에요.</p><div class="card" style="margin-top:6px">${desc}</div><p class="mute">${restoreHere?'지금 보고 있는 공간에 백업 내용을 채워 넣어요.':'체크한 공간을 원래 코드 그대로 되살려요. 예전 초대 링크도 다시 쓸 수 있어요.'} 지금 있는 내용은 지우지 않고, 같은 항목은 백업 내용으로 되돌아가요.</p>`,
+    ()=>{const pick=restoreHere?list:list.filter((x,i)=>chk('r_'+i));if(!pick.length){toast('복원할 공간을 골라 주세요');return false}doRestore(pick)});
+  $('#sf .pa .pri').textContent='복원하기'});
+async function writeSpace(code,x){const P='rooms/'+code+'/';const jobs=[];
+  if(x.settings){const st={...x.settings};if(x._at&&(!st.lastBackup||st.lastBackup<x._at))st.lastBackup=x._at;jobs.push(fs.doc(P+'meta/settings').set(st,{merge:true}))}
+  COLS.forEach(c=>(x[c]||[]).forEach(it=>{if(!it||!it.id)return;const {id,...rest}=it;jobs.push(fs.doc(P+c+'/'+id).set(rest))}));
+  await Promise.all(jobs)}
+async function doRestore(list){if(!(await initFS())){toast('Firebase에 연결된 상태에서만 복원할 수 있어요');return}
+  toast('복원하는 중이에요…');
+  try{
+    if(restoreHere){await writeSpace(room,list[0]);toast('이 공간에 복원했어요');return}
+    for(const x of list){await writeSpace(x.code,x);const ex=spOf(x.code);if(ex){if(!ex.me&&x.me)ex.me=x.me}else SP.push({code:x.code,me:x.me||'',last:Date.now()})}
+    saveSP();toast(`공간 ${list.length}개를 복원했어요`);
+    if(list.length===1){const x=spOf(list[0].code);if(x.me){await enter(x)}else{room=x.code;joinCode=x.code;await connect();pickSel='';obJoinScreen()}}
+    else showLauncher();
+  }catch(e){toast('복원 중 오류가 났어요. 인터넷 연결을 확인해 주세요')}}
 
 /* ---- 연결 (Firebase) ---- */
 let fs=null,unsub=[];
