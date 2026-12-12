@@ -56,7 +56,7 @@ body{max-width:var(--app);margin:0 auto;min-height:100vh;min-height:100dvh;posit
 </style>
 <header class="top"><div class="in">
 <h1>우리집</h1>
-<button class="me" data-act="swapme" aria-label="이 기기 사용자 바꾸기"><span class="dot" id="meDot"></span><span id="meName">나</span></button>
+<button class="me" data-act="swapme" aria-label="이 폰을 쓰는 사람 (설정 열기)"><span class="dot" id="meDot"></span><span id="meName">나</span></button>
 <button class="gear" data-act="settings" aria-label="설정"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </div><div class="banner" id="banner">불러오는 중…</div></header>
 
@@ -206,6 +206,7 @@ textarea.inp{min-height:130px;resize:vertical}
 .ob-skip{width:100%;color:var(--mute);font-size:14px;text-decoration:underline}
 .ob-warn{font-size:13px;background:light-dark(#fff1c4,#3a3218);color:light-dark(#6b5310,#f3d98a);padding:10px 12px;border-radius:12px;overflow-wrap:anywhere}
 .ob-foot{margin-top:18px;text-align:center}
+.ob-re{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
 </style>
 <nav class="nav"><div class="in" id="nav"></div></nav>
@@ -360,8 +361,8 @@ function evSheet(e){e=e||{date:selDay,who:'both'};open(e.id?'일정 수정':'새
   f=>{if(!f.title.trim()||!f.date)return false;put('events',{id:e.id||uid(),by:e.by||me,title:f.title.trim(),date:f.date,time:f.time||'',who:f.who||'both',note:f.note.trim(),yearly:chk('yearly')});selDay=f.date;const d=pd(f.date);calM=new Date(d.getFullYear(),d.getMonth(),1)},
   e.id&&(()=>rm('events',e.id)))}
 function setSheet(){const s=S.settings,N=nm();open('설정',
-  `<div class="two">${F('사람 1 이름',I('nameA',N.A))+F('사람 2 이름',I('nameB',N.B))}</div>`+
-  `<label class="fl">이 기기를 쓰는 사람</label><div class="sw">${['A','B'].map(k=>`<label><input type="radio" name="me" value="${k}" ${k===me?'checked':''}><span>${dot(k)}&nbsp;${esc(N[k])}</span></label>`).join('')}</div>`+
+  `<p class="mute" style="margin:4px 0 0">이름·기념일·색상은 두 폰에 똑같이 적용돼요.</p><div class="two">${F('사람 1 이름',I('nameA',N.A))+F('사람 2 이름',I('nameB',N.B))}</div>`+
+  `<label class="fl">이 폰을 쓰는 사람 <b style="color:var(--ink)">(폰마다 따로 정해요)</b></label><div class="sw">${['A','B'].map(k=>`<label><input type="radio" name="me" value="${k}" ${k===me?'checked':''}><span>${dot(k)}&nbsp;${esc(N[k])}</span></label>`).join('')}</div>`+
   [['colA','A'],['colB','B'],['colBoth','both']].map(([f,k])=>{const v=okc(s[f])?s[f].toLowerCase():DEF[k];return `<label class="fl">${esc(N[k])} 색상</label><div class="sw swc">${PAL.map(c=>`<label><input type="radio" name="${f}" value="${c}" ${c===v?'checked':''}><span style="background:${c}" aria-label="${c}"></span></label>`).join('')}</div>`}).join('')+
   `<div class="two">${F('처음 만난 날',I('start',s.start,'date'))+F('결혼식 날 (선택)',I('wed',s.wed,'date'))}</div>`+
   (mode==='db'?`<label class="fl">상대 초대</label><div class="bar" style="margin-top:6px"><button type="button" class="pri" data-act="invite" style="flex:1;min-height:44px">초대 링크 보내기</button></div><p class="mute">링크를 누르면 바로 이 방에 연결돼요. 둘 말고는 보내지 마세요.</p><details class="mute"><summary style="min-height:44px;display:flex;align-items:center">커플 코드로 직접 연결 (고급)</summary>${I('room',room,'text','autocomplete="off" spellcheck="false"')}<p>코드를 바꾸면 그 방으로 이동해요. 지금 방의 코드는 꼭 따로 적어 두세요.</p></details>`:`<p class="mute" style="margin-top:16px">아직 Firebase 설정 전이라 이 기기에만 저장되고 있어요.</p>`),
@@ -376,7 +377,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   else if(a==='settings')setSheet();
   else if(a==='invite')shareInvite();
   else if(a==='ob-new')obNew();else if(a==='ob-join')obJoin(b.dataset.v);else if(a==='ob-cancel'){history.replaceState(null,'',location.pathname);location.reload()}
-  else if(a==='swapme'){me=me==='A'?'B':'A';try{localStorage.setItem('couple-me',me)}catch(e){}render();toast('이 기기 사용자: '+nm()[me])}
+  else if(a==='swapme')setSheet();
   else if(a==='memo-new')memoSheet();
   else if(a==='memo-edit')memoSheet(by('memos',id));
   else if(a==='shop-tog'){const x=by('shop',id);if(x)put('shop',{...x,done:!x.done})}
@@ -409,7 +410,9 @@ function obWelcome(){obShow(`<div class="ob-in"><div class="ob-mark"><svg viewBo
 <label class="fl">짝꿍 이름 <span>(나중에 짝꿍이 직접 넣어도 돼요)</span><input class="inp" name="you" maxlength="12" placeholder="비워 두어도 돼요" autocomplete="off"></label>
 <label class="fl">처음 만난 날 <span>(선택)</span><input class="inp" name="start" type="date"></label>
 <button class="pri ob-go">우리 둘이 새로 시작</button></form>
-<p class="mute ob-foot">초대 링크를 받으셨나요? 받은 링크를 그대로 누르면 바로 연결돼요.</p></div>`);
+<form id="obR" class="ob-re"><label class="fl">이미 쓰던 우리집이 있거나 초대 링크를 받았나요?<input class="inp" name="code" placeholder="초대 링크나 커플 코드 붙여넣기" autocomplete="off" spellcheck="false"></label><button class="chip" style="width:100%;margin-top:8px;min-height:44px">그 방으로 들어가기</button></form></div>`);
+  $('#obR').addEventListener('submit',e=>{e.preventDefault();const v=$('#obR').elements['code'].value.trim();const m=v.match(/join-([a-z0-9]{12,40})/i)||v.match(/^([a-z0-9]{12,40})$/i);
+    if(!m){toast('링크나 코드를 다시 확인해 주세요');return}location.hash='join-'+m[1].toLowerCase();location.reload()});
   $('#obF').addEventListener('submit',e=>{e.preventDefault();obNew()});setTimeout(()=>$('#obF [name=me]').focus(),80)}
 async function obNew(){const f=$('#obF').elements,a=f['me'].value.trim();if(!a){f['me'].focus();return}
   room=newCode();saveRoom();me='A';try{localStorage.setItem('couple-me','A')}catch(e){}
