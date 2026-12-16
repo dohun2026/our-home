@@ -68,6 +68,11 @@ html[data-skin=cu] .memo{border:2px solid #3b2731;box-shadow:2px 3px 0 #3b2731;b
 html[data-skin=cu] .seg{border:2px solid #f0c3d3}
 html[data-skin=cu] .gear,html[data-skin=cu] .me{border:2px solid #3b2731}
 .memos .empty{column-span:all}
+.mini{display:inline-block;width:30px;height:30px;vertical-align:middle;margin-left:2px}.mini svg{width:100%;height:100%}
+i.mini{flex:none}.bkc i.mini{width:38px;height:38px}
+.cheer{flex-basis:100%;display:flex;align-items:center;gap:10px;background:light-dark(#fff1c4,#3a3218);color:light-dark(#6b5310,#f3d98a);border-radius:16px;padding:8px 12px;margin-top:4px;font-size:14px}
+.cheer i{width:58px;height:58px;flex:none;animation:bob 1.6s ease-in-out infinite}.cheer b{display:block;font-size:16px}
+.toast:not([hidden]){display:flex;align-items:center;gap:8px}.toast .tm2{width:34px;height:34px;flex:none}.toast .tm2 svg{width:100%;height:100%}
 .mascH{display:none}html[data-masc="1"] .mascH{display:block;width:34px;height:34px;flex:none;margin-right:-4px}
 .grt{display:flex;align-items:flex-end;gap:8px;margin-top:12px}.grt .mv{width:72px;height:72px;flex:none;animation:bob 2.6s ease-in-out infinite}
 .grt .bub{position:relative;flex:1;background:var(--card);border:1.5px solid var(--line);border-radius:20px 20px 20px 6px;padding:10px 14px;font-size:15px;margin-bottom:14px}html[data-skin=cu] .grt .bub{border:2px solid #3b2731;box-shadow:2px 3px 0 #3b2731}
@@ -127,7 +132,7 @@ html[data-masc="1"] .empty::before{content:"";display:block;width:64px;height:64
 <div class="card dday" id="dday"></div>
 <div class="card" id="c_hEv"><div class="sec"><h2>다가오는 일정</h2><button data-act="tab" data-v="cal">달력</button></div><div id="hEv"></div></div>
 <div class="card" id="c_hShop"><div class="sec"><h2>사야 할 것</h2><button data-act="tab" data-v="shop">장보기</button></div><div id="hShop"></div></div>
-<div class="card" id="c_hLow"><div class="sec"><h2>살림 알림</h2><button data-act="tab" data-v="stock">살림</button></div><div id="hLow"></div></div>
+<div class="card" id="c_hLow"><div class="sec"><h2>살림 알림 <span class="mini" id="lowM"></span></h2><button data-act="tab" data-v="stock">살림</button></div><div id="hLow"></div></div>
 <div class="card" id="c_hPin"><div class="sec"><h2>고정 메모</h2><button data-act="tab" data-v="memo">메모</button></div><div id="hPin"></div></div>
 </section>
 
@@ -378,7 +383,7 @@ function put(c,it){it={...it,at:Date.now()};const a=S[c],i=a.findIndex(x=>x.id==
   if(db)db.doc(c+'/'+it.id).set(it).catch(fail);else saveLocal()}
 function rm(c,id){S[c]=S[c].filter(x=>x.id!==id);render();if(db)db.doc(c+'/'+id).delete().catch(fail);else saveLocal()}
 function putSet(o){S.settings={...S.settings,...o};render();if(db)db.doc('meta/settings').set(o,{merge:true}).catch(fail);else saveLocal()}
-let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2400)}
+let tt;function toast(m,pose){const t=$('#toast');if(pose&&showMasc()){t.innerHTML=`<i class="tm2">${mascot(pose)}</i><span>${esc(m)}</span>`}else t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2400)}
 function banner(m){const b=$('#banner');b.textContent=m||'';b.hidden=!m}
 
 /* ---- 음력 (한국천문연구원 기준 2000~2050) ---- */
@@ -464,15 +469,16 @@ function rHome(){
   if(showMasc()){const hr=new Date().getHours(),hi=hr<5?'늦은 밤이에요':hr<11?'좋은 아침이에요':hr<17?'좋은 오후예요':hr<22?'좋은 저녁이에요':'오늘도 수고했어요';
     const left=S.shop.filter(x=>!x.done).length,te=evOn(t).length,lw=S.stock.filter(isLow).length;
     const bits=[te?`오늘 일정 ${te}개`:'',!hid('shop')&&left?`사야 할 것 ${left}개`:'',!hid('stock')&&lw?`부족한 살림 ${lw}개`:''].filter(Boolean);
-    $('#greet').innerHTML=`<div class="grt"><div class="mv">${mascot(bits.length?'hi':'love')}</div><div class="bub"><b>${esc(mname(me))}님, ${hi}!</b>${bits.length?esc(bits.join(' · '))+' 있어요':'오늘은 할 일이 없어요. 푹 쉬어요'}</div></div>`}
+    $('#greet').innerHTML=`<div class="grt"><div class="mv">${mascot(bits.length?'hi':'sig')}</div><div class="bub"><b>${esc(mname(me))}님, ${hi}!</b>${bits.length?esc(bits.join(' · '))+' 있어요':'오늘은 할 일이 없어요. 푹 쉬어요'}</div></div>`}
   else $('#greet').innerHTML='';
   const tot=COLS.reduce((a,c)=>a+S[c].length,0),lb=s.lastBackup;
-  $('#bk').innerHTML=mode==='db'&&tot>=5&&(!lb||diff(t,lb)>=30)?`<div class="bkc"><span>${lb?'마지막 백업이 '+diff(t,lb)+'일 전이에요':'아직 백업 파일이 없어요'}. 폰 교체 전에 한 번 저장해 두세요.</span><button data-act="backup">백업</button></div>`:'';
+  $('#bk').innerHTML=mode==='db'&&tot>=5&&(!lb||diff(t,lb)>=30)?`<div class="bkc">${showMasc()?`<i class="mini">${mascot('worry')}</i>`:''}<span>${lb?'마지막 백업이 '+diff(t,lb)+'일 전이에요':'아직 백업 파일이 없어요'}. 폰 교체 전에 한 번 저장해 두세요.</span><button data-act="backup">백업</button></div>`:'';
   let ev=[],seen=new Set();for(let i=0;i<14&&ev.length<5;i++){const d=new Date();d.setDate(d.getDate()+i);const k=ymd(d);evOn(k).forEach(e=>{if(seen.has(e.id))return;seen.add(e.id);ev.push([k,i,e])})}
   $('#hEv').innerHTML=ev.length?ev.slice(0,5).map(([k,i,e])=>`<div class="li"><span class="tm">${i===0?'오늘':i===1?'내일':esc(k.slice(5).replace('-','/'))+' '+WD[pd(k).getDay()]}</span>${whoIds(e).slice(0,4).map(dot).join('')}<span class="t">${esc(e.title)}${spanText(e)?`<br><span class="mute" style="font-size:12px">${esc(spanText(e))}</span>`:''}</span><span class="mute">${esc(e.time||'')}</span></div>`).join(''):'<div class="empty">2주 안에 잡힌 일정이 없어요</div>';
   const sh=S.shop.filter(x=>!x.done);
   $('#hShop').innerHTML=sh.length?`<div class="chips">${sh.slice(0,10).map(x=>`<span class="chip" style="min-height:30px;display:inline-flex;align-items:center">${esc(x.name)}</span>`).join('')}${sh.length>10?`<span class="mute">외 ${sh.length-10}개</span>`:''}</div>`:'<div class="empty">장보기 목록이 비어 있어요</div>';
   const al=S.stock.filter(x=>isLow(x)||(expIn(x)!==null&&expIn(x)<=3));
+  $('#lowM').innerHTML=showMasc()&&al.length?mascot('worry'):'';
   $('#hLow').innerHTML=al.length?al.map(x=>{const e=expIn(x);return `<div class="li"><span class="t">${esc(x.name)}</span>${isLow(x)?`<span class="tag">${esc(x.qty)}${esc(x.unit||'')} 남음</span>`:''}${e!==null&&e<=3?`<span class="tag warn">${e<0?'유통기한 지남':e===0?'오늘까지':'D-'+e}</span>`:''}${isLow(x)&&!inCart(x.name)&&!hid('shop')?`<button class="chip" data-act="stock-cart" data-id="${esc(x.id)}">장보기로</button>`:''}</div>`}).join(''):'<div class="empty">부족하거나 기한 임박한 살림이 없어요</div>';
   const pin=S.memos.filter(m=>m.pin);
   $('#hPin').innerHTML=pin.length?`<div class="memos" style="margin:0">${pin.map(memoCard).join('')}</div>`:'<div class="empty">메모에서 핀을 꽂으면 여기에 보여요</div>';
@@ -506,33 +512,60 @@ const P={
 };
 return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${P[pose]}</svg>`}
 function animal(kind,pose){const O='#3b2731';
- const K={ham:{b:'#f7c58f',m:'#fff6ea',e:'#f7c58f',ei:'#ffb3a7'},dog:{b:'#efc89a',m:'#fff4e6',e:'#b07a4f',ei:'#b07a4f'},bun:{b:'#fffaf6',m:'#ffffff',e:'#fffaf6',ei:'#ffc3d2'},cat:{b:'#cfc8c2',m:'#fbf7f3',e:'#cfc8c2',ei:'#ffc3d2'}}[kind];
+ const K={ham:{b:'#f7c58f',m:'#fff6ea',e:'#f7c58f',ei:'#ffb3a7',f:'#f7c58f'},dog:{b:'#efc89a',m:'#fff4e6',e:'#b07a4f',ei:'#b07a4f',f:'#efc89a'},bun:{b:'#fffaf6',m:'#ffffff',e:'#fffaf6',ei:'#ffc3d2',f:'#fffaf6'},cat:{b:'#cfc8c2',m:'#fbf7f3',e:'#cfc8c2',ei:'#ffc3d2',f:'#cfc8c2'},
+  qk:{b:'#a98a70',m:'#ecdcc8',e:'#a98a70',ei:'#6e5443',f:'#9a7b62'},rp:{b:'#e06a3b',m:'#fff8f2',e:'#e06a3b',ei:'#fff8f2',f:'#5a2d22'}}[kind];
  const sw=`stroke="${O}" stroke-width="3" stroke-linejoin="round"`;
- let back='',front='';
+ let back='',front='',mark='';
  if(kind==='ham')back=`<circle cx="29" cy="36" r="9" fill="${K.e}" ${sw}/><circle cx="71" cy="36" r="9" fill="${K.e}" ${sw}/><circle cx="29" cy="36" r="4.5" fill="${K.ei}"/><circle cx="71" cy="36" r="4.5" fill="${K.ei}"/>`;
+ if(kind==='qk')back=`<ellipse cx="33" cy="31" rx="7" ry="8" fill="${K.e}" ${sw}/><ellipse cx="67" cy="31" rx="7" ry="8" fill="${K.e}" ${sw}/><ellipse cx="33" cy="32" rx="3.4" ry="4" fill="${K.ei}"/><ellipse cx="67" cy="32" rx="3.4" ry="4" fill="${K.ei}"/>`;
+ if(kind==='rp')back=`<path d="M78 74 Q96 70 95 52 Q94 42 88 44 Q90 62 74 66Z" fill="${K.b}" ${sw}/><path d="M89 52 l6 -2 M88 60 l6 1 M83 67 l5 3" stroke="#8a3a22" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M22 44 L24 26 Q25 21 30 24 L42 34Z" fill="${K.b}" ${sw}/><path d="M78 44 L76 26 Q75 21 70 24 L58 34Z" fill="${K.b}" ${sw}/><path d="M26 38 L27 29 L34 34Z M74 38 L73 29 L66 34Z" fill="#fff8f2"/>`;
  if(kind==='bun')back=`<path d="M36 40 C28 22 30 6 37 6 C44 6 46 22 44 38Z" fill="${K.e}" ${sw}/><path d="M56 38 C54 22 56 6 63 6 C70 6 72 22 64 40Z" fill="${K.e}" ${sw}/><path d="M38 34 C34 22 35 12 37.5 12 C40 12 41 22 40.5 33Z M59.5 33 C59 22 60 12 62.5 12 C65 12 66 22 62 34Z" fill="${K.ei}"/>`;
  if(kind==='cat')back=`<path d="M24 46 L27 22 Q28 18 32 21 L44 34Z" fill="${K.e}" ${sw}/><path d="M76 46 L73 22 Q72 18 68 21 L56 34Z" fill="${K.e}" ${sw}/><path d="M29 38 L30 27 L37 33Z M71 38 L70 27 L63 33Z" fill="${K.ei}"/>`;
  if(kind==='dog')front=`<path d="M27 38 Q16 40 15 56 Q15 64 21 64 Q27 62 30 50Z" fill="${K.e}" ${sw}/><path d="M73 38 Q84 40 85 56 Q85 64 79 64 Q73 62 70 50Z" fill="${K.e}" ${sw}/>`;
+ if(kind==='dog'&&pose==='sig')back+=`<path d="M78 70 Q92 64 90 52" fill="none" stroke="${O}" stroke-width="7" stroke-linecap="round"/><path d="M78 70 Q92 64 90 52" fill="none" stroke="${K.b}" stroke-width="3.6" stroke-linecap="round"/><path d="M93 46 l4 -3 M95 54 l5 0" stroke="${O}" stroke-width="2" stroke-linecap="round"/>`;
  const body=`<ellipse cx="50" cy="94" rx="25" ry="3.6" fill="#00000014"/>
- <ellipse cx="39" cy="88" rx="7" ry="5" fill="${K.b}" ${sw}/><ellipse cx="61" cy="88" rx="7" ry="5" fill="${K.b}" ${sw}/>
+ <ellipse cx="39" cy="88" rx="7" ry="5" fill="${K.f}" ${sw}/><ellipse cx="61" cy="88" rx="7" ry="5" fill="${K.f}" ${sw}/>
  <path d="M50 30 C72 30 82 44 82 62 C82 80 68 90 50 90 C32 90 18 80 18 62 C18 44 28 30 50 30Z" fill="${K.b}" ${sw}/>
- <ellipse cx="50" cy="74" rx="17" ry="12" fill="${K.m}"/>`;
- const stripes=kind==='cat'?`<path d="M44 34 q2 6 0 9 M50 32 q2 7 0 10 M56 34 q2 6 0 9" fill="none" stroke="#9c948d" stroke-width="2.6" stroke-linecap="round"/>`:'';
- const cheeks=`<ellipse cx="31" cy="64" rx="6" ry="4" fill="#ffb7c9"/><ellipse cx="69" cy="64" rx="6" ry="4" fill="#ffb7c9"/>`;
- const eyes=pose==='sleep'?`<path d="M35 56 Q39 59 43 56 M57 56 Q61 59 65 56" fill="none" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>`
-  :pose==='love'?`<path d="M35 56 l4 -3 l4 3 M57 56 l4 -3 l4 3" fill="none" stroke="${O}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`
-  :`<ellipse cx="39" cy="55" rx="3.6" ry="4.6" fill="${O}"/><ellipse cx="61" cy="55" rx="3.6" ry="4.6" fill="${O}"/><circle cx="40.2" cy="53.4" r="1.3" fill="#fff"/><circle cx="62.2" cy="53.4" r="1.3" fill="#fff"/>`;
- const nose=kind==='dog'?`<ellipse cx="50" cy="62" rx="4" ry="3" fill="${O}"/>`:kind==='ham'?`<ellipse cx="50" cy="62" rx="2.4" ry="1.8" fill="#e98a9b"/>`:`<path d="M47.5 61 h5 l-2.5 3z" fill="#f08aa3" stroke="#f08aa3" stroke-width="1.5" stroke-linejoin="round"/>`;
- const mouth=pose==='sleep'?`<ellipse cx="50" cy="68" rx="2.6" ry="2.2" fill="none" stroke="${O}" stroke-width="2.2"/>`:`<path d="M44.5 65.5 Q47.2 69 50 65.5 Q52.8 69 55.5 65.5" fill="none" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>`;
+ <ellipse cx="50" cy="${kind==='rp'?66:74}" rx="${kind==='rp'?24:17}" ry="${kind==='rp'?14:12}" fill="${K.m}"/>`;
+ if(kind==='cat')mark=`<path d="M44 34 q2 6 0 9 M50 32 q2 7 0 10 M56 34 q2 6 0 9" fill="none" stroke="#9c948d" stroke-width="2.6" stroke-linecap="round"/>`;
+ if(kind==='rp')mark=`<ellipse cx="38" cy="44" rx="5" ry="3.4" fill="#fff8f2"/><ellipse cx="62" cy="44" rx="5" ry="3.4" fill="#fff8f2"/><path d="M36 60 Q33 68 36 76 M64 60 Q67 68 64 76" fill="none" stroke="#8a3a22" stroke-width="3.6" stroke-linecap="round"/><path d="M34 82 Q50 88 66 82" fill="none" stroke="#5a2d22" stroke-width="0"/>`;
+ if(kind==='qk')mark=`<ellipse cx="50" cy="66" rx="17" ry="11" fill="${K.m}"/>`;
+ const cheekR=kind==='ham'&&pose==='sig'?8:6;
+ const cheeks=`<ellipse cx="31" cy="64" rx="${cheekR}" ry="${cheekR-2}" fill="#ffb7c9"/><ellipse cx="69" cy="64" rx="${cheekR}" ry="${cheekR-2}" fill="#ffb7c9"/>`;
+ const E={open:`<ellipse cx="39" cy="55" rx="3.6" ry="4.6" fill="${O}"/><ellipse cx="61" cy="55" rx="3.6" ry="4.6" fill="${O}"/><circle cx="40.2" cy="53.4" r="1.3" fill="#fff"/><circle cx="62.2" cy="53.4" r="1.3" fill="#fff"/>`,
+  closed:`<path d="M35 56 Q39 59 43 56 M57 56 Q61 59 65 56" fill="none" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>`,
+  happy:`<path d="M35 56 l4 -3 l4 3 M57 56 l4 -3 l4 3" fill="none" stroke="${O}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  worry:`<circle cx="39" cy="55" r="4.8" fill="#fff" stroke="${O}" stroke-width="2.2"/><circle cx="61" cy="55" r="4.8" fill="#fff" stroke="${O}" stroke-width="2.2"/><circle cx="39.5" cy="56" r="2.4" fill="${O}"/><circle cx="60.5" cy="56" r="2.4" fill="${O}"/><path d="M34 49.5 l8 -3.5 M66 49.5 l-8 -3.5" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>`};
+ const eyeKey={hi:'open',sleep:'closed',love:'happy',cheer:'happy',worry:'worry',sig:kind==='qk'?'happy':kind==='cat'?'closed':kind==='rp'?'open':'happy'}[pose];
+ const nose=kind==='dog'||kind==='qk'?`<ellipse cx="50" cy="62" rx="${kind==='qk'?3.4:4}" ry="${kind==='qk'?2.6:3}" fill="${O}"/>`:kind==='rp'?`<ellipse cx="50" cy="61" rx="3.6" ry="2.6" fill="${O}"/>`:kind==='ham'?`<ellipse cx="50" cy="62" rx="2.4" ry="1.8" fill="#e98a9b"/>`:`<path d="M47.5 61 h5 l-2.5 3z" fill="#f08aa3" stroke="#f08aa3" stroke-width="1.5" stroke-linejoin="round"/>`;
+ const M={w:`<path d="M44.5 65.5 Q47.2 69 50 65.5 Q52.8 69 55.5 65.5" fill="none" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/>`,
+  o:`<ellipse cx="50" cy="68" rx="2.6" ry="2.2" fill="none" stroke="${O}" stroke-width="2.2"/>`,
+  open:`<path d="M44 65 Q50 75 56 65Z" fill="#c94a62" stroke="${O}" stroke-width="2.2" stroke-linejoin="round"/>`,
+  big:`<path d="M39 64 Q50 80 61 64 Q50 69 39 64Z" fill="#c94a62" stroke="${O}" stroke-width="2.4" stroke-linejoin="round"/><path d="M45 71.5 Q50 69 55 71.5 Q50 75 45 71.5Z" fill="#ff9fb2"/>`,
+  smile:`<path d="M41 65 Q50 74 59 65" fill="none" stroke="${O}" stroke-width="2.6" stroke-linecap="round"/>`,
+  wavy:`<path d="M44 68 q3 -3 6 0 q3 3 6 0" fill="none" stroke="${O}" stroke-width="2.3" stroke-linecap="round"/>`,
+  tongue:`<path d="M44.5 65.5 Q47.2 69 50 65.5 Q52.8 69 55.5 65.5" fill="none" stroke="${O}" stroke-width="2.4" stroke-linecap="round"/><path d="M47 68 Q50 76 53 68Z" fill="#ff8aa3" stroke="${O}" stroke-width="1.8" stroke-linejoin="round"/>`};
+ const mouthKey={hi:kind==='qk'?'smile':'w',sleep:'o',love:kind==='qk'?'smile':'w',cheer:'open',worry:'wavy',sig:kind==='qk'?'big':kind==='dog'?'tongue':'w'}[pose];
  const whisk=kind==='cat'?`<path d="M22 60 h9 M23 66 l8 -2 M78 60 h-9 M77 66 l-8 -2" stroke="${O}" stroke-width="1.8" stroke-linecap="round"/>`:'';
+ const arm=(x1,y1,x2,y2,cx,cy)=>`<path d="M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/><circle cx="${x2}" cy="${y2}" r="5.5" fill="${K.f}" stroke="${O}" stroke-width="2.6"/>`;
  let extra='';
- if(pose==='hi')extra=`<path d="M78 58 Q90 50 88 40" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/><circle cx="88" cy="38" r="5.5" fill="${K.b}" stroke="${O}" stroke-width="2.6"/>`;
+ if(pose==='hi')extra=arm(78,58,88,38,90,50);
  if(pose==='sleep')extra=`<text x="76" y="28" font-family="sans-serif" font-weight="700" font-size="13" fill="${O}">z</text><text x="85" y="18" font-family="sans-serif" font-weight="700" font-size="9" fill="${O}">z</text>`;
  if(pose==='love')extra=`<path d="M50 88 C40 80 38 74 43 71 C46 69 49 71 50 73 C51 71 54 69 57 71 C62 74 60 80 50 88Z" fill="#ff6f9f" stroke="${O}" stroke-width="2.4" stroke-linejoin="round"/>`;
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${back}${body}${front}${stripes}${cheeks}${eyes}${nose}${mouth}${whisk}${extra}</svg>`}
-const MASCS=[['house','집콩이'],['ham','햄찌'],['dog','멍뭉'],['bun','토순'],['cat','냥냥']];
+ if(pose==='cheer')extra=arm(22,56,12,32,12,48)+arm(78,56,88,32,88,48)+`<path d="M8 18 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2z" fill="#ffd34d" stroke="${O}" stroke-width="1.6" stroke-linejoin="round"/><path d="M90 12 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5z" fill="#ffd34d" stroke="${O}" stroke-width="1.4" stroke-linejoin="round"/>`;
+ if(pose==='worry')extra=`<path d="M80 36 Q76 44 80 47 Q84 44 80 36Z" fill="#9fd4ff" stroke="${O}" stroke-width="1.8" stroke-linejoin="round"/>`;
+ if(pose==='sig'){
+  if(kind==='qk')extra=`<path d="M4 26 Q10 6 26 12 Q22 32 4 26Z" fill="#7ccf6b" stroke="${O}" stroke-width="2.4" stroke-linejoin="round"/><path d="M7 24 Q14 17 23 14" fill="none" stroke="#3f8f3a" stroke-width="1.8" stroke-linecap="round"/>`+arm(22,58,14,30,12,46)+`<path d="M78 60 Q88 52 86 40" fill="none" stroke="${O}" stroke-width="3" stroke-linecap="round"/><path d="M84 41 l-3 -9 M88 41 l3 -9" stroke="${O}" stroke-width="4.6" stroke-linecap="round"/><path d="M84 41 l-3 -9 M88 41 l3 -9" stroke="${K.f}" stroke-width="2" stroke-linecap="round"/><circle cx="86" cy="43" r="4.6" fill="${K.f}" stroke="${O}" stroke-width="2.4"/><path d="M84 28 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5z" fill="#ffd34d" stroke="${O}" stroke-width="1.4"/>`;
+  if(kind==='rp')extra=arm(24,52,10,24,14,42)+arm(76,52,90,24,86,42)+`<path d="M10 24 l-3 -4 M10 24 l0 -5 M10 24 l3 -4 M90 24 l-3 -4 M90 24 l0 -5 M90 24 l3 -4" stroke="${O}" stroke-width="1.8" stroke-linecap="round"/>`;
+  if(kind==='ham')extra=`<path d="M50 66 Q60 76 50 90 Q40 76 50 66Z" fill="#4a3a33" stroke="${O}" stroke-width="2.4" stroke-linejoin="round"/><path d="M50 69 V87 M46 74 Q47 80 47 85 M54 74 Q53 80 53 85" fill="none" stroke="#efe6da" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="42" cy="79" rx="5" ry="6" fill="${K.f}" stroke="${O}" stroke-width="2.4"/><ellipse cx="58" cy="79" rx="5" ry="6" fill="${K.f}" stroke="${O}" stroke-width="2.4"/>`;
+  if(kind==='bun')extra=`<path d="M44 86 L60 66 Q63 63 61 61 Q58 59 55 62 Z" fill="#ff9a3c" stroke="${O}" stroke-width="2.4" stroke-linejoin="round"/><path d="M58 60 l3 -7 M61 62 l7 -3 M59 61 l6 -6" stroke="#3fa34d" stroke-width="2.6" stroke-linecap="round"/><circle cx="48" cy="79" r="4.6" fill="${K.f}" stroke="${O}" stroke-width="2.4"/>`;
+  if(kind==='cat')extra=`<path d="M80 80 Q94 82 92 70 Q90 62 84 66" fill="none" stroke="${O}" stroke-width="7" stroke-linecap="round"/><path d="M80 80 Q94 82 92 70 Q90 62 84 66" fill="none" stroke="${K.b}" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="43" cy="86" rx="6" ry="4" fill="#fbf7f3" stroke="${O}" stroke-width="2.4"/><ellipse cx="57" cy="86" rx="6" ry="4" fill="#fbf7f3" stroke="${O}" stroke-width="2.4"/><path d="M68 40 q4 -6 8 0" fill="none" stroke="${O}" stroke-width="1.8" stroke-linecap="round"/><text x="72" y="34" font-family="sans-serif" font-weight="700" font-size="11" fill="#ff6f9f">♪</text>`;
+ }
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${back}${body}${front}${mark}${cheeks}${E[eyeKey]}${nose}${M[mouthKey]}${whisk}${extra}</svg>`}
+const MASCS=[['house','집콩이'],['qk','쿼니'],['rp','레니'],['ham','햄찌'],['dog','멍뭉'],['bun','토순'],['cat','냥냥']];
 let mascKind=lsGet('uz-masc','house'),mascAll=lsGet('uz-masc-all','')==='1';
-const mascot=p=>mascKind==='house'?masc(p):animal(mascKind,p);
+const mascot=p=>mascKind==='house'?masc({cheer:'love',worry:'hi',sig:'love'}[p]||p):animal(mascKind,p);
 const showMasc=()=>skin==='cu'||mascAll;
 const mascURI=p=>'url("data:image/svg+xml,'+encodeURIComponent(mascot(p))+'")';
 const SKINS=[['base','기본','#fff5f1','#ff6b5b'],['mw','화이트','#ffffff','#111111'],['mb','블랙','#0a0a0b','#f3f3f3'],['pa','파스텔','#f7f4ff','#a98bf0'],['cu','귀요미','#fff5f8','#ff6f9f']];
@@ -558,6 +591,7 @@ function rShop(){
   $('#shopVt').innerHTML=segBtn('shop-view',shopView,[['sum','한눈에 보기'],['det','상세 목록']])+segBtn('shop-group',shopGroup,[['cat','항목별'],['store','마트별']]);
   const left=S.shop.filter(x=>!x.done).length,done=S.shop.length-left;
   $('#shopPills').innerHTML=S.shop.length?`<span class="pill">남은 것<b>${left}</b></span><span class="pill">담은 것<b>${done}</b></span>`:'';
+  $('#shopPills').innerHTML+=showMasc()&&S.shop.length&&!left?`<div class="cheer"><i>${mascot('cheer')}</i><span><b>다 담았어요!</b>아래 '산 것 정리'를 누르면 살림 재고에도 반영돼요</span></div>`:'';
   const gs=shopGroups(),by=shopGroup==='store';
   if(!gs.length){$('#shopList').innerHTML='<div class="empty">살 게 생기면 위에 적어 두세요. 모두에게 바로 보여요</div>'}
   else if(shopView==='sum'){
@@ -600,7 +634,7 @@ function rCal(){
     const rg=ev.find(e=>isRange(e)||(Array.isArray(e.dates)&&e.dates.length>1));const rgc=rg?mcol(whoIds(rg)[0]):'';
     h+=`<button ${rg?`style="--rgc:${rgc}"`:''} class="day ${showHoli&&holiOf(k)?'hol':''} ${rg?'rg':''} ${d.getMonth()!==m?'out':''} ${k===t?'today':''} ${k===selDay?'sel':''} ${d.getDay()===0?'sun':d.getDay()===6?'sat':''}" data-act="day" data-v="${k}" aria-label="${k} 일정 ${ev.length}개"><span class="n">${d.getDate()}</span>${(()=>{const hl=showHoli&&holiOf(k);if(hl)return `<span class="ln hn">${esc(holiShort(hl[0]))}</span>`;const l=toLunar(k);if(!l||!(lunarAll||l.d===1||l.d===15))return '';return `<span class="ln">${l.d===1?(l.leap?'윤':'')+l.m+'.1':l.d}</span>`})()}<span class="ds">${ds.map(dot).join('')}</span></button>`}
   $('#calG').innerHTML=h;
-  const sd=pd(selDay);const sl=toLunar(selDay);$('#dayT').innerHTML=`${sd.getMonth()+1}월 ${sd.getDate()}일 (${WD[sd.getDay()]})${sl?` <small class="lnh">${esc(lunarText(sl.m,sl.d,sl.leap))}</small>`:''}${showHoli&&holiOf(selDay)?` <small class="lnh" style="color:var(--red)">${esc(holiOf(selDay).join(' · '))}</small>`:''}`;
+  const sd=pd(selDay);const sl=toLunar(selDay);$('#dayT').innerHTML=`${sd.getMonth()+1}월 ${sd.getDate()}일 (${WD[sd.getDay()]})${sl?` <small class="lnh">${esc(lunarText(sl.m,sl.d,sl.leap))}</small>`:''}${showHoli&&holiOf(selDay)?` <small class="lnh" style="color:var(--red)">${esc(holiOf(selDay).join(' · '))}</small>`:''}${showMasc()&&evOn(selDay).some(e=>e.yearly)?` <span class="mini">${mascot('love')}</span>`:''}`;
   const l=evOn(selDay);
   $('#dayL').innerHTML=l.length?l.map(e=>{const w=whoIds(e);const bg=w.length>1?`linear-gradient(${w.slice(0,4).map(mcol).join(',')})`:mcol(w[0]);
     return `<button class="ev" data-act="ev-edit" data-id="${esc(e.id)}"><span class="bar2" style="background:${bg}"></span><span class="t"><b>${esc(e.title)}</b><br><span class="mute">${spanText(e)?esc(spanText(e))+' · ':''}${esc(e.time||'하루 종일')} · ${esc(whoText(e))}${e.yearly?' · 매년':''}</span>${e.note?`<br><span class="mute">${esc(e.note)}</span>`:''}</span></button>`}).join(''):'<div class="empty">이 날은 비어 있어요</div>';
@@ -699,7 +733,7 @@ function setSheet(){const s=S.settings,ms=mem(),h=s.hide||{};ED=ms.map(m=>({...m
   `<label class="fl">이 폰을 쓰는 사람 <b style="color:var(--ink)">(폰마다 따로 정해요)</b></label><div class="sw" style="flex-wrap:wrap">${ms.map(m=>`<label><input type="radio" name="me" value="${esc(m.id)}" ${m.id===me?'checked':''}><span>${dot(m.id)}${esc(m.name)}</span></label>`).join('')}</div>`+
   `<label class="fl">기념일 카드</label><div class="two">${F('이름',I('startLabel',s.startLabel,'text','placeholder="함께한 지"'))+F('시작한 날',I('start',s.start,'date'))}</div><div class="two">${F('이름',I('wedLabel',s.wedLabel,'text','placeholder="결혼식"'))+F('목표일',I('wed',s.wed,'date'))}</div><p class="mute">비워 두면 매년 반복 일정 중 가장 가까운 날을 보여줘요.</p>`+
   `<label class="fl">화면 테마 <span class="mute">(이 폰만)</span></label><div class="skp">${SKINS.map(([k,l,a,b2])=>`<label><input type="radio" name="skin" value="${k}" ${k===skin?'checked':''}><span><i style="background:linear-gradient(135deg,${a} 55%,${b2} 55%)"></i>${l}</span></label>`).join('')}</div>`+
-  `<label class="fl">마스코트 <span class="mute">(이 폰만)</span></label><div class="skp msp">${MASCS.map(([k,l])=>`<label><input type="radio" name="masc" value="${k}" ${k===mascKind?'checked':''}><span><i class="mi">${k==='house'?masc('hi'):animal(k,'hi')}</i>${l}</span></label>`).join('')}</div>`+
+  `<label class="fl">마스코트 <span class="mute">(이 폰만)</span></label><div class="skp msp">${MASCS.map(([k,l])=>`<label><input type="radio" name="masc" value="${k}" ${k===mascKind?'checked':''}><span><i class="mi">${k==='house'?masc('hi'):animal(k,'sig')}</i>${l}</span></label>`).join('')}</div>`+
   `<label class="cb"><input type="checkbox" name="mascAll" ${mascAll?'checked':''}>모든 테마에서 마스코트 보기 <span class="mute">(끄면 귀요미 테마에서만)</span></label>`+
   `<label class="fl">글자 크기 <span class="mute">(이 폰만)</span></label><div class="sw">${[['m','보통'],['l','크게'],['xl','아주 크게']].map(([k,l])=>`<label><input type="radio" name="font" value="${k}" ${k===fontSz?'checked':''}><span>${l}</span></label>`).join('')}</div>`+
   `<label class="cb"><input type="checkbox" name="holi" ${showHoli?'checked':''}>공휴일 표시 <span class="mute">(이 폰만)</span></label>`+
@@ -737,7 +771,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   else if(a==='memo-edit')memoSheet(by('memos',id));
   else if(a==='shop-tog'){const x=by('shop',id);if(x)put('shop',{...x,done:!x.done})}
   else if(a==='shop-del')rm('shop',id);
-  else if(a==='quick'){const q=quickItems().find(x=>x.name===v);if(q){addShop(q.name,'1',q.cat,q.store);toast(q.name+' 추가')}}
+  else if(a==='quick'){const q=quickItems().find(x=>x.name===v);if(q){addShop(q.name,'1',q.cat,q.store);toast(q.name+' 추가','hi')}}
   else if(a==='quick-edit')open('자주 사는 품목',`<p class="mute" style="margin:4px 0 10px">많이 넣은 순서예요. 누르면 목록에서 빠져요. 다시 장보기에 넣으면 또 올라와요.</p><div class="chips">${freqList().map(x=>`<button type="button" class="chip" data-act="freq-rm" data-v="${esc(x.name)}">${esc(x.name)} <span class="mute">${x.n}회</span> ✕</button>`).join('')}</div>`,()=>{});
   else if(a==='freq-rm'){putSet({freq:freqList().filter(x=>x.name!==v)});b.remove()}
   else if(a==='shop-edit'){const x=by('shop',id);if(x)shopSheet(x)}
@@ -745,7 +779,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');i
   else if(a==='shop-group'){shopGroup=v;lsSet('uz-shop-group',v);render()}
   else if(a==='stock-view'){stockView=v;lsSet('uz-stock-view',v);render()}
   else if(a==='store-rm'){const l=stores().filter(x=>x!==v);putSet({stores:l});b.remove();toast(v+' 뺐어요')}
-  else if(a==='shop-clear'){let n=0;S.shop.filter(x=>x.done).forEach(x=>{const s=S.stock.find(k=>k.name.trim()===x.name.trim());if(s){put('stock',{...s,qty:num(s.qty)+(num(x.qty)||1)});n++}rm('shop',x.id)});toast(n?`재고 ${n}개 품목에 반영했어요`:'정리했어요')}
+  else if(a==='shop-clear'){let n=0;S.shop.filter(x=>x.done).forEach(x=>{const s=S.stock.find(k=>k.name.trim()===x.name.trim());if(s){put('stock',{...s,qty:num(s.qty)+(num(x.qty)||1)});n++}rm('shop',x.id)});toast(n?`정리 완료! 재고 ${n}개 품목에 반영했어요`:'정리 완료!','cheer')}
   else if(a==='stock-new')stockSheet();
   else if(a==='stock-edit')stockSheet(by('stock',id));
   else if(a==='stock-inc'||a==='stock-dec'){const x=by('stock',id);if(x)put('stock',{...x,qty:Math.max(0,num(x.qty)+(a==='stock-inc'?1:-1))})}
@@ -822,7 +856,7 @@ function obJoin(){let ms=mem().map(m=>({...m}));let myId=pickSel;
   else ms=ms.map(m=>m.id===myId?{...m,linked:true}:m);
   room=joinCode;me=myId;view='home';const ex=spOf(joinCode);if(ex){ex.me=myId;ex.last=Date.now()}else SP.push({code:joinCode,me:myId,last:Date.now()});saveSP();
   putSet(syncLegacy(ms));
-  history.replaceState(null,'',location.pathname);obHide();render();toast(mname(myId)+'님, 환영해요')}
+  history.replaceState(null,'',location.pathname);obHide();render();toast(mname(myId)+'님, 환영해요','love')}
 async function shareInvite(){const url=inviteURL(),text=`'${spName()}' 공간에 초대해요. 링크를 누르면 바로 연결돼요.`;
   if(navigator.share){try{await navigator.share({title:'우리집 초대',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);toast('초대 링크를 복사했어요. 카톡에 붙여 넣어 주세요')}catch(e){toast('링크를 길게 눌러 복사해 주세요')}}
